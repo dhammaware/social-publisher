@@ -1,0 +1,49 @@
+# Đăng khi bài mới được gộp vào main. Chạy tay: kiểm token, hoặc đăng lại một bài bị lỗi.
+name: publish
+on:
+  push:
+    branches: [main]
+    paths: ["posts/**/post.md"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: check-token không đăng gì; publish đăng một bài
+        type: choice
+        options: [check-token, publish]
+        default: check-token
+      post:
+        description: "Đường dẫn bài, ví dụ posts/2027-01-05-search/post.md"
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: facebook
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ inputs.action }}
+          POST: ${{ inputs.post }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            python3 tools/publish.py publish --base "$BEFORE" --head "$AFTER"
+          elif [ "$ACTION" = publish ]; then
+            python3 tools/publish.py publish -- "$POST"
+          else
+            python3 tools/publish.py token
+          fi
