@@ -41,6 +41,29 @@ class FakeFacebook:
         return [call for call in self.calls if call.get_method() == "POST"]
 
 
+class CancelTest(unittest.TestCase):
+    POST = {"name": "x", "body": "Bài đang hẹn.", "image": "", "link": ""}
+
+    def run_cancel(self, listed):
+        calls = []
+
+        def graph(method, endpoint, token, params=None, file=None):
+            calls.append((method, endpoint))
+            return {"data": [{"id": "1_9", "message": text} for text in listed]} if method == "GET" else {}
+
+        with mock.patch("publish.graph", graph), redirect_stdout(io.StringIO()):
+            publish.cancel_post(self.POST, "123", "t")
+        return calls
+
+    def test_deletes_only_the_matching_scheduled_post(self):
+        self.assertEqual(self.run_cancel(["Bài khác.", "Bài đang hẹn."]),
+                         [("GET", "123/scheduled_posts"), ("DELETE", "1_9")])
+
+    def test_missing_scheduled_post_is_an_error(self):
+        with self.assertRaises(publish.PublishError):
+            self.run_cancel(["Bài khác."])
+
+
 class PublishTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

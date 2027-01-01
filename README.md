@@ -24,6 +24,10 @@ Kho công khai, nên chỉ đưa vào bài đã duyệt chữ.
 - Bảo vệ nhánh `main`: chỉ vào qua PR.
 - Actions, chạy tay `publish` với `check-token` để kiểm token trước bài đầu.
 
+## Huỷ bài đang hẹn
+
+Xoá `post.md` của bài trong một PR rồi gộp. Máy huỷ bài còn đang hẹn trên Page; bài đã đăng thì không đụng tới.
+
 ## Từ Pāli của ngày
 
 `daily-word` lấy mục đã duyệt mang ngày hôm nay ở `dhammaware/website-source` (`data/sadda/`), ghép bài, vẽ ảnh thẻ và đăng lúc 08:30 giờ Việt Nam. Trang từ chưa lên thì chờ; lên sau 08:30 thì đăng ngay; tới 11:00 vẫn chưa lên thì lượt chạy báo lỗi. Sổ bài đã đăng ở nhánh `publish-log`.

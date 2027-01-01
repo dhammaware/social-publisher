@@ -40,7 +40,15 @@ def load_post(root, rel_path):
     path = Path(root) / rel_path
     if not path.is_file():
         raise PublishError(f"{rel_path}: không thấy tệp")
-    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    return parse_post(root, rel_path, path.read_text(encoding="utf-8-sig"))
+
+
+def parse_post(root, rel_path, text):
+    match = POST_PATH.match(rel_path)
+    if not match:
+        raise PublishError(f"{rel_path}: đường dẫn phải là posts/YYYY-MM-DD-ten-bai/post.md")
+    path = Path(root) / rel_path
+    text = text.replace("\r\n", "\n")
     parts = re.match(r"\A---\n(.*?)^---\n(.*)\Z", text, re.S | re.M)
     if not parts:
         raise PublishError(f"{rel_path}: thiếu khối khai báo giữa hai dòng ---")
@@ -229,6 +237,25 @@ def changed_posts(root, base, head, diff_filter):
     return [line for line in output.splitlines() if line.endswith("/post.md")]
 
 
+def removed_post(root, base, path):
+    """Đọc post.md đã bị gỡ, từ commit gốc."""
+    text = subprocess.run(["git", "-C", str(root), "show", f"{base}:{path}"],
+                          check=True, capture_output=True, encoding="utf-8").stdout
+    return parse_post(root, path, text.lstrip("\ufeff"))
+
+
+def cancel_post(post, page_id, token):
+    """Gỡ post.md khỏi kho là huỷ bài còn đang hẹn. Bài đã đăng thì không đụng tới."""
+    text = normalize(final_text(post))
+    result = graph("GET", f"{page_id}/scheduled_posts", token, {"fields": "message", "limit": 100})
+    found = [item["id"] for item in result.get("data", []) if normalize(item.get("message")) == text]
+    if not found:
+        raise PublishError(f"{post['name']}: không thấy bài đang hẹn để huỷ; xem lại trên Page")
+    for post_id in found:
+        graph("DELETE", post_id, token)
+    summary(f"- {post['name']}: đã huỷ bài hẹn giờ")
+
+
 def run(args):
     root = Path(args.root)
     if args.command == "token":
@@ -238,10 +265,12 @@ def run(args):
         summary(f"Token đọc được Page: {name}. Chưa đăng gì. Quyền đăng chỉ biết chắc ở lần đăng đầu.")
         return
 
-    paths = args.posts
+    paths, removed = args.posts, []
     if args.base:
         paths = changed_posts(root, args.base, args.head, "A" if args.command == "publish" else "AM")
-    if not paths:
+        removed = [removed_post(root, args.base, path)
+                   for path in changed_posts(root, args.base, args.head, "D")]
+    if not paths and not removed:
         summary("Không có bài mới.")
         return
 
@@ -264,12 +293,17 @@ def run(args):
         summary("## Xem trước (chưa đăng gì)\n")
         for post in posts:
             summary(preview(post))
+        for post in removed:
+            summary(f"- Sẽ huỷ bài đang hẹn: {post['name']} ({post['schedule'] or 'không hẹn giờ'})")
         return
 
     page_id, token, _ = connect()
     summary("## Kết quả đăng")
     for post in posts:
         publish_post(post, page_id, token)
+    # Đăng bài mới trước, huỷ sau: huỷ lỗi thì bài mới vẫn đã hẹn xong
+    for post in removed:
+        cancel_post(post, page_id, token)
 
 
 def main(argv=None):
