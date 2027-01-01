@@ -24,18 +24,6 @@ Kho công khai, nên chỉ đưa vào bài đã duyệt chữ.
 - Bảo vệ nhánh `main`: chỉ vào qua PR.
 - Actions, chạy tay `publish` với `check-token` để kiểm token trước bài đầu.
 
-## Huỷ bài đang hẹn
-
-Xoá `post.md` của bài trong một PR rồi gộp. Máy huỷ bài còn đang hẹn trên Page; bài đã đăng thì không đụng tới.
-
-## Từ Pāli của ngày
-
-`daily-word` lấy mục đã duyệt mang ngày hôm nay ở `dhammaware/website-source` (`data/sadda/`), ghép bài, vẽ ảnh thẻ và đăng lúc 08:30 giờ Việt Nam. Trang từ chưa lên thì chờ; lên sau 08:30 thì đăng ngay; tới 11:00 vẫn chưa lên thì lượt chạy báo lỗi. Sổ bài đã đăng ở nhánh `publish-log`.
-
-- Xem trước, không đăng: Actions, chạy tay `daily-word` với `preview`; tải `daily-word-preview`.
-- Bật: Settings, Secrets and variables, Actions, Variables: `DAILY_WORD_ENABLED` = `true`.
-- Tắt: đổi biến ấy thành `false`. Bài đã hẹn giờ trong ngày thì xoá ở Meta Business Suite.
-
 ## Khi lượt đăng lỗi
 
 Xem Page trước. Nếu bài chưa có, chạy tay `publish` với đường dẫn bài. Máy so chữ với 100 bài gần nhất nên không đăng trùng.
