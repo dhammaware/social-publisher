@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+out/
+log/
+site/
+node_modules/

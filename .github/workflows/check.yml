@@ -14,6 +14,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: python3 tools/test_publish.py
+      - run: python3 tools/test_daily_word.py
       - name: Preview new or edited posts
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
