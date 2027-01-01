@@ -59,9 +59,8 @@ class CancelTest(unittest.TestCase):
         self.assertEqual(self.run_cancel(["Bài khác.", "Bài đang hẹn."]),
                          [("GET", "123/scheduled_posts"), ("DELETE", "1_9")])
 
-    def test_missing_scheduled_post_is_an_error(self):
-        with self.assertRaises(publish.PublishError):
-            self.run_cancel(["Bài khác."])
+    def test_post_no_longer_scheduled_is_left_alone(self):
+        self.assertEqual(self.run_cancel(["Bài khác."]), [("GET", "123/scheduled_posts")])
 
 
 class PublishTest(unittest.TestCase):

@@ -250,7 +250,8 @@ def cancel_post(post, page_id, token):
     result = graph("GET", f"{page_id}/scheduled_posts", token, {"fields": "message", "limit": 100})
     found = [item["id"] for item in result.get("data", []) if normalize(item.get("message")) == text]
     if not found:
-        raise PublishError(f"{post['name']}: không thấy bài đang hẹn để huỷ; xem lại trên Page")
+        summary(f"- {post['name']}: không còn đang hẹn, trên Page không đụng tới gì")
+        return
     for post_id in found:
         graph("DELETE", post_id, token)
     summary(f"- {post['name']}: đã huỷ bài hẹn giờ")
