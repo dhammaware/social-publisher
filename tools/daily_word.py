@@ -115,6 +115,11 @@ def logged(records, date, entry_id):
     return any(item["date"] == date.isoformat() or item["id"] == entry_id for item in records)
 
 
+def short_id(post_id):
+    """Bỏ phần Page ID đứng trước dấu gạch dưới: sổ nằm ở kho công khai."""
+    return str(post_id).rstrip("/").split("/")[-1].split("_")[-1]
+
+
 def write_output(name, value):
     target = os.environ.get("GITHUB_OUTPUT")
     if target:
@@ -199,11 +204,13 @@ def send(args, now):
             record.update(state="published", at=now.isoformat(timespec="seconds"))
         result = publish.graph("POST", f"{page_id}/photos", token, params, image)
         record["post_id"] = result.get("post_id") or result.get("id")
+    link = f"https://www.facebook.com/{record['post_id']}"
+    record["post_id"] = short_id(record["post_id"])
     log = Path(args.log)
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-    publish.summary(f"- {meta['lemma']}: {record['state']} {record.get('at', '')}, https://www.facebook.com/{record['post_id']}")
+    publish.summary(f"- {meta['lemma']}: {record['state']} {record.get('at', '')}, {link}")
 
 
 def main(argv=None, now=None):
