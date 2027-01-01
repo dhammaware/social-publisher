@@ -90,6 +90,8 @@ class DailyWordTest(unittest.TestCase):
         self.post("09:00", facebook)
         self.assertNotIn(b"scheduled_publish_time", facebook.posted()[0].data)
         self.assertEqual(self.records()[0]["state"], "published")
+        # FakeFacebook trả "1_2": sổ công khai chỉ giữ phần sau, không giữ Page ID
+        self.assertEqual(self.records()[0]["post_id"], "2")
 
     def test_log_stops_second_post(self):
         facebook = FakeFacebook()
