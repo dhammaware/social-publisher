@@ -112,6 +112,22 @@ class DailyWordTest(unittest.TestCase):
         self.assertFalse(self.ready())
         self.assertEqual(self.run_command("plan", "11:07", live=False)[0], 1)
 
+    def test_afternoon_run_schedules_tomorrow_after_today_is_done(self):
+        self.write(dict(ENTRY, id="magga", lemma="magga", publish_date="2027-01-01"))
+        facebook = FakeFacebook()
+        self.post("05:00", facebook)
+        self.assertEqual(self.post("17:00", facebook)[0], 0)
+        self.assertEqual(self.records()[1]["id"], "magga")
+        self.assertEqual(self.records()[1]["at"], "2027-01-01T08:30:00+07:00")
+        self.assertIn(b"scheduled_publish_time", facebook.posted()[1].data)
+
+    def test_afternoon_run_posts_missed_today_first(self):
+        self.write(dict(ENTRY, id="magga", lemma="magga", publish_date="2027-01-01"))
+        facebook = FakeFacebook()
+        self.post("13:00", facebook)
+        self.assertEqual(self.records()[0]["id"], "sanna")
+        self.assertEqual(self.records()[0]["state"], "published")
+
     def test_no_entry_or_draft_posts_nothing(self):
         self.write(dict(ENTRY, status="draft"))
         code, printed = self.run_command("plan")

@@ -101,11 +101,18 @@ class PublishTest(unittest.TestCase):
         self.assertIn(b"PNG fake", call.data)
 
     def test_scheduled_post(self):
-        when = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(timespec="minutes")
+        day = datetime.now(publish.VIETNAM) + timedelta(days=2)
+        when = day.strftime("%Y-%m-%dT19:30+07:00")
         code, _, facebook = self.run_cli("publish", self.write(schedule=when))
         self.assertEqual(code, 0)
         self.assertIn(b"published=false", facebook.posted()[0].data)
         self.assertIn(b"scheduled_publish_time=", facebook.posted()[0].data)
+
+    def test_schedule_must_use_evening_slot(self):
+        day = (datetime.now(publish.VIETNAM) + timedelta(days=2)).strftime("%Y-%m-%d")
+        code, out, facebook = self.run_cli("publish", self.write(schedule=f"{day}T08:30+07:00"))
+        self.assertEqual((code, facebook.calls), (1, []))
+        self.assertIn("19:30", out)
 
     def test_no_duplicate(self):
         code, out, facebook = self.run_cli("publish", self.write(), facebook=FakeFacebook(existing=["Quý vị  xem tại đây."]))

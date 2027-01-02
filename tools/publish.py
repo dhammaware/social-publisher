@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 API_VERSION = "v26.0"
@@ -25,6 +25,9 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 BANNED = ["!", "！", "miễn phí", "phi thương mại", "free of charge", "for free", "non-profit", "免费", "免費"]
 MIN_SCHEDULE = timedelta(minutes=10)
 MAX_SCHEDULE = timedelta(days=75)
+# Khung giờ tối của bài giới thiệu, chuyên đề; 08:30 sáng dành cho Từ Pāli của ngày
+SERIES_AT = time(19, 30)
+VIETNAM = timezone(timedelta(hours=7))
 
 
 class PublishError(Exception):
@@ -91,6 +94,8 @@ def check_post(post, now=None):
         except ValueError:
             errors.append("schedule phải có múi giờ, ví dụ 2027-01-05T07:00+07:00")
         else:
+            if when.astimezone(VIETNAM).time() != SERIES_AT:
+                errors.append("giờ hẹn của bài phải là 19:30 giờ Việt Nam")
             if not MIN_SCHEDULE <= when - now <= MAX_SCHEDULE:
                 errors.append("giờ hẹn phải cách lúc này từ 10 phút tới 75 ngày")
     return errors
