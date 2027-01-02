@@ -36,7 +36,6 @@ jobs:
           sparse-checkout: |
             data/sadda
             assets/fonts
-            assets/dhammasadda-wordmark-static.svg
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Compose
@@ -78,7 +77,6 @@ jobs:
           sparse-checkout: |
             data/sadda
             assets/fonts
-            assets/dhammasadda-wordmark-static.svg
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Open the publish log

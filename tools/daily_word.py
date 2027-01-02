@@ -20,7 +20,10 @@ NEXT_DAY_FROM = time(12, 0)
 # Từ giờ này mà trang từ vẫn chưa lên thì báo lỗi
 GIVE_UP_AT = time(11, 0)
 PAGE_URL = "https://dhammaware.org/sadda/{}/"
-HEADER = "Từ Pāli của ngày: {}"
+# Dòng đầu mở bằng chính từ ấy; find_posted cũng nhận bài theo phần đầu này
+HEADER = "{}: "
+# Nghĩa ngắn trên ảnh và dòng đầu: hai nét đầu chỉ gộp khi đủ ngắn
+SHORT_MEANING_LIMIT = 40
 ENTRY_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -64,6 +67,28 @@ def citation(example):
     return f"{match.group(2)}, {match.group(1)}" if match else last
 
 
+def short_meaning(text):
+    """Nghĩa cốt lõi: bỏ chú thích ngoặc ở đầu, giữ nét đầu (thêm nét hai nếu ngắn) và thuật ngữ Hán Việt ở cuối."""
+    parts = [part.strip() for part in trim(re.sub(r"^\([^)]*\)\s*", "", text)).split(";") if part.strip()]
+    chosen = parts[:1]
+    if len(parts) > 1 and len(parts[0]) + len(parts[1]) <= SHORT_MEANING_LIMIT:
+        chosen = parts[:2]
+    last = parts[-1]
+    # Một chữ có gạch nối, viết hoa, như "Niết-bàn"
+    if last not in chosen and last[0].isupper() and " " not in last:
+        chosen.append(last)
+    return chosen
+
+
+def hook(entry, meaning):
+    """Dòng thứ hai: nghĩa đen nếu mục từ có ghi; không thì lời mời đọc câu kinh."""
+    literal = re.search(r"nghĩa đen (?:là )?“([^”]+)”", entry["formation"]["vi"])
+    if literal:
+        return f"Nghĩa đen là “{literal.group(1)}”."
+    kind = "câu kinh" if passage(entry)["tier"] == "canon" else "câu chú giải"
+    return f"Mời quý vị đọc chậm, cùng một {kind}."
+
+
 def compose(entry):
     """Trả về (chữ bài đăng, dữ liệu ảnh thẻ). Thiếu trường nào cần thiết thì dừng."""
     try:
@@ -78,25 +103,21 @@ def compose(entry):
         if not all(isinstance(value, str) and value.strip() for value in required):
             raise ValueError("có trường để trống")
         under_review = any(item["evidence"] != "verified" for item in meanings)
-        lines = [HEADER.format(entry["lemma"]), f"{entry['syllables']} {entry['ipa']} · {entry['pos']['vi']}", "",
-                 "Nghĩa", *(f"{number}. {trim(item['vi'])}" for number, item in enumerate(meanings, 1)),
-                 f"English: {trim(meanings[0]['en'])}",
-                 f"(Nguồn nghĩa: Digital Pāli Dictionary{'; đang đối chiếu' if under_review else ''})", "",
-                 "Cấu tạo", re.sub(r"^DPD:\s*", "", entry["formation"]["vi"]), "",
+        short = short_meaning(meanings[0]["vi"])
+        formation = re.sub(r"^DPD:\s*", "", entry["formation"]["vi"]).split("; ")[0]
+        # Mỗi đoạn vài dòng ngắn để đọc thoáng trên điện thoại; phần đầy đủ nằm ở trang từ
+        lines = [HEADER.format(entry["lemma"]) + ", ".join(short) + ".", hook(entry, short), "",
                  f"{'Câu kinh' if example['tier'] == 'canon' else 'Câu chú giải'} · {citation(example)}",
-                 example["pali"], "", example["vi"],
-                 f"(Pāli: bản Chaṭṭha Saṅgāyana của VRI. Bản Việt: {vietnamese_source[example['vi_src']]})",
-                 f"English: {example['en']} ({english_source[example['en_src']]})", ""]
-        points = entry.get("grammar", {}).get("points", {}).get("vi", [])
-        related = ", ".join(f"{item['pali']} ({item['vi']})" for item in entry.get("related", []))
-        if points or related:
-            lines += ["Ghi chú ngữ pháp", *(point.replace(" (DPD)", "") for point in points)]
-            lines += [f"Từ liên quan: {related}."] if related else []
-            lines.append("")
-        lines += ["Mời quý vị đọc đầy đủ, kèm bảng biến cách:", PAGE_URL.format(entry["id"]), "",
-                  "Cấu tạo và biến cách: DPD (CC BY-NC-SA 4.0).", "© 2026 Devamanussānaṃ"]
-        card = {"lemma": entry["lemma"], "ipa": entry["ipa"], "pos": entry["pos"]["vi"],
-                "meaningVi": trim(meanings[0]["vi"]), "meaningEn": trim(meanings[0]["en"])}
+                 example["vi"], "",
+                 example["pali"], f"English: {example['en']}", "",
+                 f"{entry['syllables']} {entry['ipa']} · {entry['pos']['vi']}",
+                 f"Cấu tạo: {trim(formation)}.", "",
+                 "Mời quý vị đọc đủ các nghĩa và bảng biến cách:", PAGE_URL.format(entry["id"]), "",
+                 f"Nghĩa, cấu tạo: Digital Pāli Dictionary (CC BY-NC-SA 4.0){'; đang đối chiếu' if under_review else ''}.",
+                 f"Pāli: bản Chaṭṭha Saṅgāyana của VRI. Bản Việt: {vietnamese_source[example['vi_src']]}. "
+                 f"English: {english_source[example['en_src']]}.",
+                 "© 2026 Devamanussānaṃ"]
+        card = {"lemma": entry["lemma"], "meaning": "\n".join(short), "theme": "dark"}
     except (KeyError, IndexError, TypeError, AttributeError, ValueError) as error:
         raise PublishError(f"{entry.get('id', '?')}: mục từ thiếu hoặc sai trường ({error})") from None
     text = "\n".join(lines)

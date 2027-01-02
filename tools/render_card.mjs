@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Vẽ ảnh thẻ 1080×1080 cho từ của ngày. Phông và logo lấy từ kho website.
+// Vẽ ảnh thẻ 1080×1080 cho từ của ngày. Phông lấy từ kho website.
 // Dùng: node tools/render_card.mjs <card.json> <thư mục website> <card.png>
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
@@ -20,20 +20,25 @@ const faces = fonts.map((name) =>
   `src:url(data:font/woff2;base64,${base64(`assets/fonts/${name}`)})}`).join("");
 const family = [...fonts.map((name) => `"${name}"`), "serif"].join(",");
 
+// Bảng màu theo Tipiṭaka: nền tối điểm hổ phách, hoặc nền giấy ngà chữ đỏ đất
+const THEMES = {
+  dark: { background: "#0B0A09", accent: "#EAB052", text: "#F1E9D9", muted: "#A6998A", line: "#3A2F20" },
+  light: { background: "#F1E9D9", accent: "#8A3214", text: "#2B2119", muted: "#6A5B49", line: "#CDBB9C" },
+};
+const theme = THEMES[card.theme] ?? THEMES.dark;
+
+// Ba tầng: từ Pāli, nghĩa cốt lõi, nhãn nguồn
 const html = `<style>${faces}
-body{margin:0;width:1080px;height:1080px;background:#F1E9D9;color:#2B2119;font-family:${family}}
-.card{position:absolute;inset:48px;background:#fff;border:1px solid #DFD2BA;border-top:8px solid #8A3214;border-radius:18px;padding:64px 72px;display:flex;flex-direction:column}
-img{height:64px;align-self:flex-start}
-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
-h1{margin:0;font-weight:600;font-size:170px;line-height:1.1;color:#8A3214;white-space:nowrap}
-.sound{font-size:38px;color:#6A5B49;margin:14px 0 52px}
-.vi{font-size:56px;line-height:1.35}
-.en{font-size:38px;color:#6A5B49;margin-top:24px}
-footer{display:flex;justify-content:space-between;font-size:30px;color:#6A5B49;border-top:1px solid #DFD2BA;padding-top:24px}</style>
-<div class="card"><img src="data:image/svg+xml;base64,${base64("assets/dhammasadda-wordmark-static.svg")}">
-<main><h1 lang="pi">${escape(card.lemma)}</h1><div class="sound">${escape(card.ipa)} · ${escape(card.pos)}</div>
-<div class="vi">${escape(card.meaningVi)}</div><div class="en" lang="en">${escape(card.meaningEn)}</div></main>
-<footer><span>Từ Pāli của ngày</span><span>dhammaware.org</span></footer></div>`;
+body{margin:0;width:1080px;height:1080px;background:${theme.background};color:${theme.text};font-family:${family}}
+.frame{position:absolute;inset:40px;border:1px solid ${theme.line}}
+main{position:absolute;inset:96px 96px 200px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+h1{margin:0;font-weight:600;font-size:220px;line-height:1.15;color:${theme.accent};white-space:nowrap}
+.rule{width:96px;height:3px;background:${theme.accent};margin:44px 0 52px;flex:none}
+.meaning{font-size:64px;line-height:1.5;white-space:pre-line;text-wrap:balance}
+footer{position:absolute;left:0;right:0;bottom:96px;text-align:center;font-size:32px;letter-spacing:.04em;color:${theme.muted}}</style>
+<div class="frame"></div>
+<main><h1 lang="pi">${escape(card.lemma)}</h1><div class="rule"></div><div class="meaning">${escape(card.meaning)}</div></main>
+<footer>DhammaSadda · dhammaware.org</footer>`;
 
 const browser = await chromium.launch();
 try {
@@ -46,9 +51,8 @@ try {
     const main = document.querySelector("main");
     const title = document.querySelector("h1");
     while (title.scrollWidth > main.clientWidth && size(title) > 60) title.style.fontSize = `${size(title) - 4}px`;
-    const lines = [document.querySelector(".vi"), document.querySelector(".en")];
-    while (main.scrollHeight > main.clientHeight && size(lines[0]) > 28)
-      for (const el of lines) el.style.fontSize = `${size(el) - 2}px`;
+    const meaning = document.querySelector(".meaning");
+    while (main.scrollHeight > main.clientHeight && size(meaning) > 32) meaning.style.fontSize = `${size(meaning) - 2}px`;
     return title.scrollWidth <= main.clientWidth && main.scrollHeight <= main.clientHeight;
   });
   if (!fits) throw new Error("chữ không vừa ảnh thẻ");
