@@ -70,13 +70,20 @@ class DailyWordTest(unittest.TestCase):
 
     def test_post_text(self):
         text, card = daily_word.compose(ENTRY)
-        self.assertTrue(text.startswith("Từ Pāli của ngày: saññā\n"))
+        self.assertTrue(text.startswith("saññā: tưởng.\nMời quý vị đọc chậm, cùng một câu kinh.\n"))
         self.assertIn("Câu kinh · MN 43, Mahāvedallasutta", text)
         self.assertIn("đang đối chiếu", text)
         self.assertIn("bản nháp của AI", text)
         self.assertIn("https://dhammaware.org/sadda/sanna/", text)
         self.assertNotIn("!", text)
-        self.assertEqual(card["meaningVi"], "tưởng")
+        self.assertEqual(card["meaning"], "tưởng")
+
+    def test_short_meaning_and_hook(self):
+        meaning = "(phiền não) sự dập tắt hoàn toàn; sự giải thoát trọn vẹn; Niết-bàn."
+        self.assertEqual(daily_word.short_meaning(meaning), ["sự dập tắt hoàn toàn", "Niết-bàn"])
+        self.assertEqual(daily_word.short_meaning("con đường; lối đi."), ["con đường", "lối đi"])
+        entry = dict(ENTRY, formation={"vi": "nī + √vā; nghĩa đen “thổi tắt đi”. Tiền tố nī."})
+        self.assertEqual(daily_word.hook(entry, []), "Nghĩa đen là “thổi tắt đi”.")
 
     def test_early_run_schedules_at_half_past_eight(self):
         facebook = FakeFacebook()
