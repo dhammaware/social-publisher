@@ -16,7 +16,7 @@ Kho công khai, nên chỉ đưa vào bài đã duyệt chữ.
 | --- | --- |
 | `link` | Đường dẫn thuộc một trong hai trang. Để trống nếu không có. |
 | `image` | Tên tệp `.jpg` hoặc `.png` cùng thư mục, tối đa 10 MB. |
-| `schedule` | Để trống là đăng ngay; hoặc `2027-01-05T07:00+07:00` (từ 10 phút tới 75 ngày sau). |
+| `schedule` | Giờ hẹn phải là 19:30 giờ Việt Nam, ví dụ `2027-01-05T19:30+07:00` (từ 10 phút tới 75 ngày sau). Để trống là đăng ngay, chỉ dùng khi cần đăng gấp. Đổi giờ bài đã hẹn thì làm trong Meta Business Suite, sửa tệp không đổi được. |
 
 ## Thiết lập một lần
 
@@ -26,11 +26,11 @@ Kho công khai, nên chỉ đưa vào bài đã duyệt chữ.
 
 ## Từ Pāli của ngày
 
-`daily-word` lấy mục đã duyệt mang ngày hôm nay ở `dhammaware/website-source` (`data/sadda/`), ghép bài, vẽ ảnh thẻ và đăng lúc 08:30 giờ Việt Nam. Trang từ chưa lên thì chờ; lên sau 08:30 thì đăng ngay; tới 11:00 vẫn chưa lên thì lượt chạy báo lỗi. Sổ bài đã đăng ở nhánh `publish-log`.
+`daily-word` lấy mục đã duyệt mang ngày hôm nay ở `dhammaware/website-source` (`data/sadda/`), ghép bài, vẽ ảnh thẻ và đăng lúc 08:30 giờ Việt Nam. Từ 12:00, khi từ hôm nay đã xong, máy hẹn sẵn từ của ngày mai trên Facebook; sửa mục từ sau đó thì phải sửa cả bài hẹn trong Meta Business Suite. Nếu chưa hẹn được từ hôm trước thì buổi sáng làm như sau: trang từ chưa lên thì chờ; lên sau 08:30 thì đăng ngay; tới 11:00 vẫn chưa lên thì lượt chạy báo lỗi. Sổ bài đã đăng ở nhánh `publish-log`.
 
 - Xem trước, không đăng: Actions, chạy tay `daily-word` với `preview`; tải `daily-word-preview`.
 - Bật: Settings, Secrets and variables, Actions, Variables: `DAILY_WORD_ENABLED` = `true`.
-- Tắt: đổi biến ấy thành `false`. Bài đã hẹn giờ trong ngày thì xoá ở Meta Business Suite.
+- Tắt: đổi biến ấy thành `false`. Bài đã hẹn giờ (hôm nay hoặc ngày mai) thì xoá ở Meta Business Suite.
 
 ## Khi lượt đăng lỗi
 

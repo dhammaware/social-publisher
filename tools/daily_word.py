@@ -15,6 +15,8 @@ from publish import PublishError
 
 VIETNAM = timezone(timedelta(hours=7))
 POST_AT = time(8, 30)
+# Từ giờ này, xong từ hôm nay thì hẹn sẵn từ ngày mai (lịch GitHub hay bỏ lượt buổi sáng)
+NEXT_DAY_FROM = time(12, 0)
 # Từ giờ này mà trang từ vẫn chưa lên thì báo lỗi
 GIVE_UP_AT = time(11, 0)
 PAGE_URL = "https://dhammaware.org/sadda/{}/"
@@ -127,9 +129,22 @@ def write_output(name, value):
             handle.write(f"{name}={value}\n")
 
 
-def prepare(args, now):
+def target_date(args, now):
+    """Ngày của từ mà lượt này lo: hôm nay; sau NEXT_DAY_FROM mà hôm nay đã xong thì ngày mai."""
+    today = now.date()
+    if now.time() < NEXT_DAY_FROM:
+        return today
+    entry = find_entry(args.data, today)
+    if entry and not logged(read_log(args.log), today, entry["id"]):
+        return today
+    return today + timedelta(days=1)
+
+
+def prepare(args, now, date=None):
     """Ghép bài của ngày ra thư mục out; trả về (mục, ngày) hoặc (None, ngày)."""
-    date = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
+    if args.date:
+        date = datetime.strptime(args.date, "%Y-%m-%d").date()
+    date = date or now.date()
     entry = find_entry(args.data, date)
     if not entry:
         publish.summary(f"Ngày {date} không có mục từ đã duyệt. Không đăng gì.")
@@ -148,15 +163,16 @@ def prepare(args, now):
 def plan(args, now):
     """Quyết định lượt này có đăng không."""
     write_output("ready", "false")
-    entry, date = prepare(args, now)
+    if args.date:
+        raise PublishError("--date chỉ dùng khi xem trước")
+    entry, date = prepare(args, now, target_date(args, now))
     if not entry:
         return
-    if date != now.date():
-        raise PublishError("chỉ đăng từ của hôm nay")
     if logged(read_log(args.log), date, entry["id"]):
         publish.summary("Sổ đã ghi bài này. Không đăng lại.")
         return
-    problem = publish.check_link(PAGE_URL.format(entry["id"]))
+    # Trang của từ ngày mai chỉ được dựng sau nửa đêm, nên chỉ thử đường dẫn của hôm nay
+    problem = publish.check_link(PAGE_URL.format(entry["id"])) if date == now.date() else ""
     if problem:
         if now.time() >= GIVE_UP_AT:
             raise PublishError(f"trang từ vẫn chưa lên: {problem}")
@@ -183,9 +199,11 @@ def send(args, now):
     image = out / "card.png"
     if not image.is_file():
         raise PublishError("chưa vẽ được ảnh thẻ")
-    if meta["date"] != now.date().isoformat():
-        raise PublishError("chỉ đăng từ của hôm nay")
-    if logged(read_log(args.log), now.date(), meta["id"]):
+    date = datetime.strptime(meta["date"], "%Y-%m-%d").date()
+    tomorrow_open = now.time() >= NEXT_DAY_FROM and date == now.date() + timedelta(days=1)
+    if date != now.date() and not tomorrow_open:
+        raise PublishError("chỉ đăng từ của hôm nay, hoặc hẹn từ ngày mai sau buổi trưa")
+    if logged(read_log(args.log), date, meta["id"]):
         publish.summary("Sổ đã ghi bài này. Không đăng lại.")
         return
     page_id, token, _ = publish.connect()
@@ -195,7 +213,7 @@ def send(args, now):
         record.update(post_id=existing, state="found")
     else:
         params = {"caption": text}
-        when = datetime.combine(now.date(), POST_AT, VIETNAM)
+        when = datetime.combine(date, POST_AT, VIETNAM)
         # Facebook đòi giờ hẹn cách ít nhất 10 phút; chừa thêm 1 phút cho đường truyền
         if when - now >= publish.MIN_SCHEDULE + timedelta(minutes=1):
             params.update(published="false", scheduled_publish_time=int(when.timestamp()))

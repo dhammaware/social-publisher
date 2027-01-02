@@ -1,10 +1,11 @@
-# Đăng "Từ Pāli của ngày" lúc 08:30 giờ Việt Nam.
+# Đăng "Từ Pāli của ngày" lúc 08:30 giờ Việt Nam. Buổi chiều tối hẹn sẵn từ của ngày mai.
+# Khung 19:30 dành cho bài trong posts/ (publish.py kiểm giờ hẹn).
 # Lịch chỉ đăng khi biến kho DAILY_WORD_ENABLED là "true". PR và chạy tay "preview" không đăng gì.
 name: daily-word
 on:
   schedule:
-    # 04:07 đến 11:37 giờ Việt Nam, nửa giờ một lượt, vì lịch của GitHub hay trễ
-    - cron: "7,37 21-23,0-4 * * *"
+    # 04:07 đến 22:37 giờ Việt Nam, nửa giờ một lượt, vì lịch của GitHub hay trễ hoặc bỏ lượt
+    - cron: "7,37 21-23,0-15 * * *"
   pull_request:
     paths: ["tools/daily_word.py", "tools/render_card.mjs", ".github/workflows/daily-word.yml"]
   workflow_dispatch:
